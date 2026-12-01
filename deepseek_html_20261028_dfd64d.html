@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PolyTrace</title>
+<meta name="theme-color" content="#1e293b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PolyTrace">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+  body { font-family: 'Inter', system-ui, sans-serif; user-select: none; }
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: #1f2937; }
+  ::-webkit-scrollbar-thumb { background: #4b5563; border-radius: 3px; }
+  #viewport {
+    cursor: crosshair;
+    background-image:
+      linear-gradient(45deg, #1e293b 25%, transparent 25%),
+      linear-gradient(-45deg, #1e293b 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #1e293b 75%),
+      linear-gradient(-45deg, transparent 75%, #1e293b 75%);
+    background-size: 20px 20px;
+    background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+  }
+</style>
+</head>
+<body class="bg-gray-900 text-gray-100 h-screen flex flex-col overflow-hidden">
+
+<!-- ================= LANDING PAGE ================= -->
+<div id="installLandingPage" class="fixed inset-0 z-50 bg-slate-900 flex flex-col items-center justify-center p-6 text-center">
+  <div class="max-w-md w-full bg-slate-800 border border-slate-700 rounded-2xl p-8 shadow-2xl flex flex-col items-center space-y-6">
+    <div class="w-20 h-20 bg-indigo-600/20 text-indigo-400 border border-indigo-500/30 rounded-2xl flex items-center justify-center text-4xl shadow-inner">
+      <i class="fa-solid fa-draw-polygon"></i>
+    </div>
+    <div>
+      <h1 class="text-2xl font-bold text-white mb-2">PolyTrace App</h1>
+      <p class="text-sm text-slate-400">Abra o aplicativo em uma janela própria, sem barra de URL, direto do seu computador.</p>
+    </div>
+    <div class="w-full space-y-3 pt-2">
+      <button id="btnLandingInstall" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-3.5 px-4 rounded-xl shadow-lg transition flex items-center justify-center gap-2 text-base cursor-pointer">
+        <i class="fa-solid fa-window-maximize"></i>
+        <span>Abrir como Aplicativo</span>
+      </button>
+      <button id="btnSkipInstall" class="w-full bg-slate-700/60 hover:bg-slate-700 text-slate-300 font-medium py-2.5 px-4 rounded-xl transition text-xs border border-slate-600/50">
+        Continuar nesta janela
+      </button>
+    </div>
+    <div class="text-xs text-slate-500 flex items-center justify-center gap-2">
+      <i class="fa-solid fa-shield-halved"></i>
+      <span>Compatível com Google Chrome & Microsoft Edge</span>
+    </div>
+  </div>
+</div>
+
+<!-- ================= HEADER ================= -->
+<header class="bg-gray-800 border-b border-gray-700 px-4 py-2.5 flex items-center justify-between z-10 shadow-md">
+  <div class="flex items-center gap-3">
+    <i class="fa-solid font-bold text-2xl text-indigo-500 fa-draw-polygon"></i>
+    <h1 class="text-xl font-bold tracking-wide text-white">PolyTrace <span class="text-xs bg-indigo-600 text-indigo-100 px-2 py-0.5 rounded-full font-normal">v1.1</span></h1>
+  </div>
+  <div class="hidden md:flex items-center gap-2 bg-gray-700/60 px-3 py-1.5 rounded-lg border border-gray-600 text-xs text-gray-300">
+    <i class="fa-solid fa-circle-info text-indigo-400"></i>
+    <span>Segure <kbd class="px-1.5 py-0.5 bg-gray-900 rounded border border-gray-500 font-mono text-white">Ctrl</kbd> para Lupa!</span>
+  </div>
+  <div class="flex items-center gap-2">
+    <button id="btnAppWindow" class="bg-amber-600 hover:bg-amber-500 text-white text-xs sm:text-sm px-3 py-1.5 rounded-lg font-medium transition flex items-center gap-1.5 shadow">
+      <i class="fa-solid fa-window-maximize"></i>
+      <span class="hidden sm:inline">Modo App</span>
+    </button>
+    <button id="btnExportJson" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm px-3 py-1.5 rounded-lg font-medium transition flex items-center gap-1 shadow">
+      <i class="fa-solid fa-file-code"></i><span class="hidden sm:inline">JSON</span>
+    </button>
+    <button id="btnExportSvg" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm px-3 py-1.5 rounded-lg font-medium transition flex items-center gap-1 shadow">
+      <i class="fa-solid fa-vector-square"></i><span class="hidden sm:inline">SVG</span>
+    </button>
+    <button id="btnExportPng" class="bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm px-3 py-1.5 rounded-lg font-medium transition flex items-center gap-1 shadow">
+      <i class="fa-solid fa-image"></i><span class="hidden sm:inline">PNG</span>
+    </button>
+  </div>
+</header>
+
+<!-- ================= MAIN ================= -->
+<div class="flex-1 flex overflow-hidden">
+
+  <!-- SIDEBAR -->
+  <aside class="w-80 bg-gray-800 border-r border-gray-700 p-4 flex flex-col gap-5 overflow-y-auto z-10">
+    <div>
+      <label class="block text-xs font-semibold uppercase text-gray-400 mb-2">1. Imagem de Fundo</label>
+      <label class="flex items-center justify-center w-full px-4 py-3 bg-gray-700 hover:bg-gray-600 border border-dashed border-gray-500 rounded-lg cursor-pointer transition text-sm text-gray-200">
+        <i class="fa-solid fa-cloud-arrow-up mr-2 text-indigo-400"></i>
+        <span>Carregar Foto / Imagem</span>
+        <input type="file" id="imageInput" accept="image/*" class="hidden">
+      </label>
+      <button id="btnLoadDemo" class="text-xs text-indigo-400 hover:text-indigo-300 underline text-left pt-2">Usar imagem de exemplo</button>
+    </div>
+
+    <hr class="border-gray-700">
+
+    <div>
+      <label class="block text-xs font-semibold uppercase text-gray-400 mb-2">2. Ferramentas</label>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="toolPolygon" class="bg-indigo-600 border-indigo-500 text-white p-2.5 rounded-lg border text-xs font-medium flex flex-col items-center gap-1 shadow">
+          <i class="fa-solid fa-draw-polygon text-base"></i><span>Ponto a Ponto</span>
+        </button>
+        <button id="toolFreehand" class="bg-gray-700 hover:bg-gray-600 border-gray-600 text-gray-300 p-2.5 rounded-lg border text-xs font-medium flex flex-col items-center gap-1">
+          <i class="fa-solid fa-signature text-base"></i><span>Mão Livre</span>
+        </button>
+      </div>
+      <div class="mt-2 flex gap-2">
+        <button id="btnClosePolygon" class="flex-1 bg-emerald-700 hover:bg-emerald-600 text-white text-xs py-2 rounded-lg font-medium flex items-center justify-center gap-1">
+          <i class="fa-solid fa-check"></i><span>Fechar</span>
+        </button>
+        <button id="btnUndoPoint" class="bg-gray-700 hover:bg-gray-600 text-gray-200 text-xs py-2 px-3 rounded-lg" title="Desfazer">
+          <i class="fa-solid fa-rotate-left"></i>
+        </button>
+        <button id="btnClear" class="bg-red-900/60 hover:bg-red-800 text-red-200 text-xs py-2 px-3 rounded-lg" title="Limpar tudo">
+          <i class="fa-solid fa-trash-can"></i>
+        </button>
+      </div>
+    </div>
+
+    <hr class="border-gray-700">
+
+    <div class="space-y-3">
+      <label class="block text-xs font-semibold uppercase text-gray-400">3. Estilo</label>
+      <div>
+        <label class="text-xs text-gray-300 mb-1 block">Cor da Linha:</label>
+        <div class="flex items-center gap-2">
+          <input type="color" id="strokeColor" value="#3b82f6" class="w-8 h-8 rounded bg-transparent cursor-pointer">
+          <span id="strokeColorHex" class="text-xs font-mono text-gray-400">#3b82f6</span>
+        </div>
+      </div>
+      <div>
+        <label class="text-xs text-gray-300 mb-1 block">Cor de Preenchimento:</label>
+        <div class="flex items-center gap-2">
+          <input type="color" id="fillColor" value="#3b82f6" class="w-8 h-8 rounded bg-transparent cursor-pointer">
+          <span id="fillColorHex" class="text-xs font-mono text-gray-400">#3b82f6</span>
+        </div>
+      </div>
+      <div>
+        <div class="flex justify-between text-xs text-gray-300 mb-1">
+          <span>Opacidade:</span><span id="opacityVal">30%</span>
+        </div>
+        <input type="range" id="fillOpacity" min="0" max="100" value="30" class="w-full h-1.5 bg-gray-700 rounded-lg appearance-none cursor-pointer">
+      </div>
+      <div>
+        <div class="flex justify-between text-xs text-gray-300 mb-1">
+          <span>Espessura:</span><span id="strokeWidthVal">3px</span>
+        </div>
+        <input type="range" id="strokeWidth" min="1" max="10" value="3" class="w-full h-1.5 bg-gray-700 rounded-lg appearance-none cursor-pointer">
+      </div>
+    </div>
+
+    <hr class="border-gray-700">
+
+    <div>
+      <label class="block text-xs font-semibold uppercase text-gray-400 mb-2">4. Zoom Lupa (Ctrl)</label>
+      <div class="flex justify-between text-xs text-gray-300 mb-1">
+        <span>Nível:</span><span id="zoomLevelVal">3x</span>
+      </div>
+      <input type="range" id="zoomLevel" min="2" max="6" step="0.5" value="3" class="w-full h-1.5 bg-gray-700 rounded-lg appearance-none cursor-pointer">
+    </div>
+
+    <div class="mt-auto bg-gray-900/80 p-3 rounded-lg border border-gray-700 text-xs space-y-1">
+      <div class="flex justify-between text-gray-400">
+        <span>Vértices:</span><span id="vertexCount" class="font-bold text-indigo-400">0</span>
+      </div>
+      <div class="flex justify-between text-gray-400">
+        <span>Estado:</span><span id="polygonStatus" class="font-semibold text-amber-400">Aberto</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- WORKSPACE -->
+  <main id="viewport" class="flex-1 relative overflow-hidden flex items-center justify-center p-4">
+    <canvas id="mainCanvas" class="shadow-2xl rounded border border-gray-700 max-w-full max-h-full object-contain"></canvas>
+
+    <div id="noImagePrompt" class="absolute inset-0 flex flex-col items-center justify-center bg-gray-900/90 text-center p-6 z-0">
+      <i class="fa-solid fa-image text-6xl text-gray-600 mb-4 animate-bounce"></i>
+      <h2 class="text-2xl font-bold text-gray-200 mb-2">Nenhuma imagem carregada</h2>
+      <p class="text-gray-400 max-w-md text-sm mb-6">Carregue uma foto no painel esquerdo ou use a imagem de exemplo.</p>
+      <button id="btnPromptUpload" class="bg-indigo-600 hover:bg-indigo-500 text-white font-medium px-5 py-2.5 rounded-lg shadow-lg flex items-center gap-2">
+        <i class="fa-solid fa-upload"></i><span>Carregar Imagem</span>
+      </button>
+    </div>
+
+    <div id="magnifier" class="absolute pointer-events-none rounded-full border-4 border-indigo-500 shadow-2xl overflow-hidden hidden" style="width:180px;height:180px;">
+      <canvas id="magnifierCanvas" width="180" height="180" class="block"></canvas>
+    </div>
+  </main>
+</div>
+
+<!-- TOAST -->
+<div id="toast" class="fixed bottom-5 right-5 bg-gray-800 border border-gray-700 text-white text-sm px-4 py-3 rounded-lg shadow-2xl transition-all duration-300 transform translate-y-20 opacity-0 flex items-center gap-3 z-50">
+  <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400 text-lg"></i>
+  <span id="toastMessage">Mensagem</span>
+</div>
+
+<!-- ================= SCRIPT PRINCIPAL ================= -->
+<script>
+(function () {
+  'use strict';
+
+  // ---------- Constantes ----------
+  const standalone = window.matchMedia('(display-mode: standalone)').matches
+                  || window.navigator.standalone === true
+                  || window.location.search.includes('appmode=1');
+
+  // ---------- Toast ----------
+  const toastEl = document.getElementById('toast');
+  const toastMsg = document.getElementById('toastMessage');
+  const toastIcon = document.getElementById('toastIcon');
+  let toastTimer = null;
+  function showToast(msg, type = 'success') {
+    toastMsg.textContent = msg;
+    toastIcon.className = type === 'success'
+      ? 'fa-solid fa-circle-check text-emerald-400 text-lg'
+      : 'fa-solid fa-circle-info text-indigo-400 text-lg';
+    toastEl.classList.remove('translate-y-20', 'opacity-0');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.add('translate-y-20', 'opacity-0'), 2800);
+  }
+  window.showToast = showToast;
+
+  // ---------- Landing / Modo App ----------
+  const landing = document.getElementById('installLandingPage');
+  if (standalone) landing.classList.add('hidden');
+
+  function openAppMode() {
+    const url = window.location.href.split('?')[0] + '?appmode=1';
+    const w = window.open(url, 'PolyTraceApp',
+      'width=1280,height=800,menubar=no,toolbar=no,location=no,status=no');
+    if (!w) {
+      showToast('Popup bloqueado. Permita popups para este site.', 'info');
+      return;
+    }
+    landing.classList.add('hidden');
+    showToast('App aberto em janela própria!', 'success');
+  }
+
+  document.getElementById('btnLandingInstall').addEventListener('click', openAppMode);
+  document.getElementById('btnAppWindow').addEventListener('click', openAppMode);
+  document.getElementById('btnSkipInstall').addEventListener('click', () => landing.classList.add('hidden'));
+
+  // ---------- Estado ----------
+  const canvas = document.getElementById('mainCanvas');
+  const ctx = canvas.getContext('2d');
+  const viewport = document.getElementById('viewport');
+  const noImagePrompt = document.getElementById('noImagePrompt');
+
+  let bgImage = null;
+  let points = [];          // [{x,y}] em coordenadas da imagem
+  let closed = false;
+  let mode = 'polygon';     // 'polygon' | 'freehand'
+  let isDrawing = false;
+  let hoverPos = null;
+
+  // Estilo
+  const strokeColorEl = document.getElementById('strokeColor');
+  const fillColorEl = document.getElementById('fillColor');
+  const fillOpacityEl = document.getElementById('fillOpacity');
+  const strokeWidthEl = document.getElementById('strokeWidth');
+  const zoomLevelEl = document.getElementById('zoomLevel');
+
+  const strokeColorHex = document.getElementById('strokeColorHex');
+  const fillColorHex = document.getElementById('fillColorHex');
+  const opacityVal = document.getElementById('opacityVal');
+  const strokeWidthVal = document.getElementById('strokeWidthVal');
+  const zoomLevelVal = document.getElementById('zoomLevelVal');
+
+  function syncStyleLabels() {
+    strokeColorHex.textContent = strokeColorEl.value;
+    fillColorHex.textContent = fillColorEl.value;
+    opacityVal.textContent = fillOpacityEl.value + '%';
+    strokeWidthVal.textContent = strokeWidthEl.value + 'px';
+    zoomLevelVal.textContent = parseFloat(zoomLevelEl.value) + 'x';
+  }
+  [strokeColorEl, fillColorEl, fillOpacityEl, strokeWidthEl, zoomLevelEl].forEach(el => {
+    el.addEventListener('input', () => { syncStyleLabels(); draw(); });
+  });
+  syncStyleLabels();
+
+  // ---------- Carregamento de imagem ----------
+  function loadImageFromSrc(src) {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      bgImage = img;
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      canvas.style.maxWidth = '100%';
+      canvas.style.maxHeight = '100%';
+      canvas.style.width = 'auto';
+      canvas.style.height = 'auto';
+      noImagePrompt.classList.add('hidden');
+      points = [];
+      closed = false;
+      updateStats();
+      draw();
+      showToast('Imagem carregada (' + img.naturalWidth + 'x' + img.naturalHeight + ')', 'success');
+    };
+    img.onerror = () => showToast('Falha ao carregar imagem.', 'info');
+    img.src = src;
+  }
+
+  document.getElementById('imageInput').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => loadImageFromSrc(reader.result);
+    reader.readAsDataURL(file);
+  });
+
+  document.getElementById('btnPromptUpload').addEventListener('click', () => {
+    document.getElementById('imageInput').click();
+  });
+
+  // Imagem de exemplo gerada em canvas (sem depender de rede)
+  document.getElementById('btnLoadDemo').addEventListener('click', () => {
+    const c = document.createElement('canvas');
+    c.width = 800; c.height = 600;
+    const g = c.getContext('2d');
+    const grad = g.createLinearGradient(0, 0, 800, 600);
+    grad.addColorStop(0, '#0ea5e9');
+    grad.addColorStop(1, '#1e293b');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 800, 600);
+    g.strokeStyle = 'rgba(255,255,255,0.15)';
+    for (let i = 0; i < 800; i += 40) {
+      g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 600); g.stroke();
+    }
+    for (let j = 0; j < 600; j += 40) {
+      g.beginPath(); g.moveTo(0, j); g.lineTo(800, j); g.stroke();
+    }
+    g.fillStyle = 'rgba(255,255,255,0.9)';
+    g.font = 'bold 36px sans-serif';
+    g.fillText('Imagem de Exemplo', 220, 300);
+    loadImageFromSrc(c.toDataURL('image/png'));
+  });
+
+  // ---------- Desenho ----------
+  function draw() {
+    if (!bgImage) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(bgImage, 0, 0);
+
+    if (points.length === 0) return;
+
+    // Preenchimento
+    if (closed && points.length >= 3) {
+      ctx.beginPath();
+      ctx.moveTo(points[0].x, points[0].y);
+      for (let i = 1; i < points.length; i++) ctx.lineTo(points[i].x, points[i].y);
+      ctx.closePath();
+      const opacity = parseInt(fillOpacityEl.value, 10) / 100;
+      ctx.fillStyle = hexToRgba(fillColorEl.value, opacity);
+      ctx.fill();
+    }
+
+    // Linhas
+    ctx.beginPath();
+    ctx.strokeStyle = strokeColorEl.value;
+    ctx.lineWidth = parseInt(strokeWidthEl.value, 10);
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.moveTo(points[0].x, points[0].y);
+    for (let i = 1; i < points.length; i++) ctx.lineTo(points[i].x, points[i].y);
+    if (closed) ctx.closePath();
+    ctx.stroke();
+
+    // Linha de preview até o cursor (modo ponto-a-ponto aberto)
+    if (!closed && mode === 'polygon' && hoverPos && !isDrawing) {
+      ctx.beginPath();
+      ctx.setLineDash([6, 6]);
+      ctx.strokeStyle = hexToRgba(strokeColorEl.value, 0.6);
+      ctx.lineWidth = Math.max(1, parseInt(strokeWidthEl.value, 10) - 1);
+      const last = points[points.length - 1];
+      ctx.moveTo(last.x, last.y);
+      ctx.lineTo(hoverPos.x, hoverPos.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Vértices
+    points.forEach((p, i) => {
+      ctx.beginPath();
+      ctx.fillStyle = i === 0 ? '#22c55e' : '#ef4444';
+      ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    });
+  }
+
+  function hexToRgba(hex, a) {
+    const m = hex.replace('#', '');
+    const v = m.length === 3 ? m.split('').map(c => c + c).join('') : m;
+    const n = parseInt(v, 16);
+    const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    return `rgba(${r},${g},${b},${a})`;
+  }
+
+  // ---------- Coordenadas ----------
+  function canvasCoords(evt) {
+    const rect = canvas.getBoundingClientRect();
+    const sx = canvas.width / rect.width;
+    const sy = canvas.height / rect.height;
+    return {
+      x: (evt.clientX - rect.left) * sx,
+      y: (evt.clientY - rect.top) * sy
+    };
+  }
+
+  // ---------- Eventos de desenho ----------
+  function updateStats() {
+    document.getElementById('vertexCount').textContent = points.length;
+    const st = document.getElementById('polygonStatus');
+    st.textContent = closed ? 'Fechado' : 'Aberto';
+    st.className = 'font-semibold ' + (closed ? 'text-emerald-400' : 'text-amber-400');
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!bgImage) return;
+    if (e.ctrlKey) return; // Ctrl = lupa, não desenha
+    const p = canvasCoords(e);
+    if (mode === 'polygon') {
+      if (closed) return;
+      points.push(p);
+      updateStats();
+      draw();
+    } else {
+      // freehand
+      isDrawing = true;
+      points = [p];
+      closed = false;
+      updateStats();
+      draw();
+      canvas.setPointerCapture(e.pointerId);
+    }
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (!bgImage) return;
+    const p = canvasCoords(e);
+    hoverPos = p;
+    if (isDrawing && mode === 'freehand') {
+      const last = points[points.length - 1];
+      if (Math.hypot(p.x - last.x, p.y - last.y) > 3) {
+        points.push(p);
+        updateStats();
+        draw();
+      }
+    } else {
+      draw();
+    }
+    updateMagnifier(e);
+  });
+
+  canvas.addEventListener('pointerup', (e) => {
+    if (isDrawing) {
+      isDrawing = false;
+      try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+    }
+  });
+
+  canvas.addEventListener('pointerleave', () => {
+    hoverPos = null;
+    magnifier.classList.add('hidden');
+    draw();
+  });
+
+  // ---------- Lupa (Ctrl + mover) ----------
+  const magnifier = document.getElementById('magnifier');
+  const magCanvas = document.getElementById('magnifierCanvas');
+  const magCtx = magCanvas.getContext('2d');
+
+  function updateMagnifier(evt) {
+    if (!evt.ctrlKey || !bgImage) {
+      magnifier.classList.add('hidden');
+      return;
+    }
+    magnifier.classList.remove('hidden');
+    const rect = viewport.getBoundingClientRect();
+    let mx = evt.clientX - rect.left + 20;
+    let my = evt.clientY - rect.top + 20;
+    const size = 180;
+    if (mx + size > rect.width) mx = evt.clientX - rect.left - size - 20;
+    if (my + size > rect.height) my = evt.clientY - rect.top - size - 20;
+    magnifier.style.left = mx + 'px';
+    magnifier.style.top = my + 'px';
+
+    const p = canvasCoords(evt);
+    const zoom = parseFloat(zoomLevelEl.value);
+    const srcSize = size / zoom;
+    magCtx.clearRect(0, 0, size, size);
+    magCtx.imageSmoothingEnabled = true;
+    magCtx.drawImage(bgImage,
+      p.x - srcSize / 2, p.y - srcSize / 2, srcSize, srcSize,
+      0, 0, size, size);
+
+    // Cruzetinha
+    magCtx.strokeStyle = '#ef4444';
+    magCtx.lineWidth = 1.5;
+    magCtx.beginPath();
+    magCtx.moveTo(size / 2 - 10, size / 2); magCtx.lineTo(size / 2 + 10, size / 2);
+    magCtx.moveTo(size / 2, size / 2 - 10); magCtx.lineTo(size / 2, size / 2 + 10);
+    magCtx.stroke();
+  }
+
+  // ---------- Ferramentas ----------
+  const toolPolygon = document.getElementById('toolPolygon');
+  const toolFreehand = document.getElementById('toolFreehand');
+
+  function setMode(m) {
+    mode = m;
+    if (m === 'polygon') {
+      toolPolygon.className = 'bg-indigo-600 border-indigo-500 text-white p-2.5 rounded-lg border text-xs font-medium flex flex-col items-center gap-1 shadow';
+      toolFreehand.className = 'bg-gray-700 hover:bg-gray-600 border-gray-600 text-gray-300 p-2.5 rounded-lg border text-xs font-medium flex flex-col items-center gap-1';
+    } else {
+      toolFreehand.className = 'bg-indigo-600 border-indigo-500 text-white p-2.5 rounded-lg border text-xs font-medium flex flex-col items-center gap-1 shadow';
+      toolPolygon.className = 'bg-gray-700 hover:bg-gray-600 border-gray-600 text-gray-300 p-2.5 rounded-lg border text-xs font-medium flex flex-col items-center gap-1';
+    }
+  }
+  toolPolygon.addEventListener('click', () => setMode('polygon'));
+  toolFreehand.addEventListener('click', () => setMode('freehand'));
+
+  document.getElementById('btnClosePolygon').addEventListener('click', () => {
+    if (points.length < 3) { showToast('Precisa de pelo menos 3 pontos.', 'info'); return; }
+    closed = true;
+    updateStats();
+    draw();
+    showToast('Polígono fechado!', 'success');
+  });
+
+  document.getElementById('btnUndoPoint').addEventListener('click', () => {
+    if (points.length === 0) return;
+    points.pop();
+    closed = false;
+    updateStats();
+    draw();
+  });
+
+  document.getElementById('btnClear').addEventListener('click', () => {
+    points = [];
+    closed = false;
+    updateStats();
+    draw();
+    showToast('Traçado limpo.', 'success');
+  });
+
+  // ---------- Exportação ----------
+  function download(filename, content, mime) {
+    const blob = content instanceof Blob ? content : new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 100);
+  }
+
+  document.getElementById('btnExportJson').addEventListener('click', () => {
+    if (points.length < 2) { showToast('Sem pontos para exportar.', 'info'); return; }
+    const data = {
+      image: { width: canvas.width, height: canvas.height },
+      closed,
+      style: {
+        stroke: strokeColorEl.value,
+        fill: fillColorEl.value,
+        fillOpacity: parseInt(fillOpacityEl.value, 10) / 100,
+        strokeWidth: parseInt(strokeWidthEl.value, 10)
+      },
+      points: points.map(p => ({ x: Math.round(p.x), y: Math.round(p.y) }))
+    };
+    download('polytrace.json', JSON.stringify(data, null, 2), 'application/json');
+    showToast('JSON exportado!', 'success');
+  });
+
+  document.getElementById('btnExportSvg').addEventListener('click', () => {
+    if (points.length < 2) { showToast('Sem pontos para exportar.', 'info'); return; }
+    const w = canvas.width, h = canvas.height;
+    const pts = points.map(p => `${p.x},${p.y}`).join(' ');
+    const opacity = parseInt(fillOpacityEl.value, 10) / 100;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+  <polygon points="${pts}" fill="${fillColorEl.value}" fill-opacity="${opacity}" stroke="${strokeColorEl.value}" stroke-width="${strokeWidthEl.value}" ${closed ? '' : 'fill="none"'} />
+</svg>`;
+    download('polytrace.svg', svg, 'image/svg+xml');
+    showToast('SVG exportado!', 'success');
+  });
+
+  document.getElementById('btnExportPng').addEventListener('click', () => {
+    if (!bgImage) { showToast('Carregue uma imagem primeiro.', 'info'); return; }
+    // Reusa o canvas principal (já tem imagem + traçado)
+    canvas.toBlob(blob => {
+      download('polytrace.png', blob);
+      showToast('PNG exportado!', 'success');
+    }, 'image/png');
+  });
+
+  // ---------- Inicialização ----------
+  updateStats();
+  // Se o arquivo foi aberto em modo app, esconde landing
+  if (standalone) landing.classList.add('hidden');
+
+  // Aviso ao usuário sobre PWA em arquivo local
+  if (window.location.protocol === 'file:') {
+    console.info('[PolyTrace] Rodando via file://. Instalação PWA real exige http://localhost. Use o botão "Modo App" para janela sem barra de URL.');
+  }
+})();
+</script>
+</body>
+</html>
